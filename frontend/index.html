@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chess Checker</title>
+  <style>
+    body {
+      margin: 0;
+      background: #f1f3ef;
+      color: #17241d;
+      font: 16px system-ui, sans-serif;
+    }
+
+    main {
+      max-width: 640px;
+      margin: 8vh auto;
+      padding: 28px;
+      background: white;
+      border-radius: 16px;
+      box-sizing: border-box;
+    }
+
+    h1 { margin-top: 0; }
+    form { display: grid; gap: 12px; }
+    label { display: grid; gap: 6px; }
+
+    input, select, button {
+      padding: 10px 12px;
+      border: 1px solid #aeb9af;
+      border-radius: 8px;
+      font: inherit;
+    }
+
+    button {
+      background: #235a42;
+      color: white;
+      cursor: pointer;
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px 4px; border-bottom: 1px solid #dde4de; }
+    th { text-align: left; }
+    td { text-align: right; }
+
+    @media (max-width: 680px) {
+      main { margin: 16px; padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Chess Checker</h1>
+
+    <form id="search-form">
+      <label>
+        Название дебюта
+        <input id="opening" placeholder="Например, Catalan Opening" required>
+      </label>
+
+      <label>
+        Режим
+        <select id="speed">
+          <option value="rapid">Рапид</option>
+          <option value="blitz">Блиц</option>
+        </select>
+      </label>
+
+      <button id="submit-button" type="submit">Показать статистику</button>
+    </form>
+
+    <p id="status" role="status"></p>
+
+    <section id="result" hidden>
+      <h2 id="result-title"></h2>
+      <p id="result-summary"></p>
+
+      <table>
+        <tbody>
+          <tr><th scope="row">Победы белых</th><td id="white"></td></tr>
+          <tr><th scope="row">Ничьи</th><td id="draws"></td></tr>
+          <tr><th scope="row">Победы чёрных</th><td id="black"></td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    const form = document.querySelector("#search-form");
+    const openingInput = document.querySelector("#opening");
+    const speedSelect = document.querySelector("#speed");
+    const button = document.querySelector("#submit-button");
+    const status = document.querySelector("#status");
+    const result = document.querySelector("#result");
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const opening = openingInput.value.trim();
+      const speed = speedSelect.value;
+
+      result.hidden = true;
+
+      if (!opening) {
+        status.textContent = "Введи название дебюта.";
+        return;
+      }
+
+      button.disabled = true;
+      status.textContent = "Загружаем статистику…";
+
+      try {
+        const query = new URLSearchParams({ speed });
+        const url = `/api/openings/${encodeURIComponent(opening)}?${query}`;
+        const response = await fetch(url);
+
+        if (response.status === 404) {
+          status.textContent = "Дебют не найден. Проверь полное название.";
+          return;
+        }
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const { month, stats } = await response.json();
+        const total = stats.white + stats.draws + stats.black;
+
+        if (total === 0) {
+          status.textContent = month
+            ? `За ${month} нет партий по выбранным фильтрам.`
+            : "Нет партий по выбранным фильтрам.";
+          return;
+        }
+
+        document.querySelector("#result-title").textContent = opening;
+        document.querySelector("#result-summary").textContent = [
+          month,
+          speed === "rapid" ? "Рапид" : "Блиц",
+          `Партий: ${total.toLocaleString("ru-RU")}`,
+        ].filter(Boolean).join(" · ");
+
+        for (const outcome of ["white", "draws", "black"]) {
+          const count = stats[outcome];
+          const share = (count / total).toLocaleString("ru-RU", {
+            style: "percent",
+            maximumFractionDigits: 2,
+          });
+
+          document.getElementById(outcome).textContent =
+            `${count.toLocaleString("ru-RU")} · ${share}`;
+        }
+
+        status.textContent = "";
+        result.hidden = false;
+      } catch {
+        status.textContent = "Не удалось получить статистику. Попробуй ещё раз.";
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

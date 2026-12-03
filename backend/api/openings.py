@@ -5,6 +5,9 @@ from config import settings
 from datetime import date, timedelta
 from typing import Literal
 
+from pathlib import Path
+from fastapi.responses import FileResponse
+
 router = APIRouter(prefix="/openings", tags=["openings"])
 
 @router.get("/{opening}")
@@ -27,4 +30,4 @@ async def get_opening(opening: str, request: Request, speed: Literal["rapid", "b
 		pgn=pgn, month=month, speeds=speed, token=settings.LICHESS_TOKEN, client=request.app.state.lichessClient
 	)
 
-	return {"stats": stats, "speed": speed}
+	return {"stats": stats, "speed": speed, "month": month}
