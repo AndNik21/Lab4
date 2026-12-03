@@ -11,7 +11,7 @@ def loadMoves(opening):
 			rows = csv.DictReader(file, delimiter="\t")
 
 			for row in rows:
-				if target in row["name"].casefold():
+				if target in row["name"].strip().casefold():
 					return row["pgn"]
 
 	return None

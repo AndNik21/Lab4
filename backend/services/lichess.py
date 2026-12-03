@@ -19,8 +19,8 @@ async def getOpeningStats(
 	pgn: str,
 	client: httpx.AsyncClient,
 	token: str,
-	speeds: str,
-	month: str
+	month: str,
+	speeds: str
 ) -> dict[str, int]:
 	play = pgn_to_play(pgn)
 
@@ -31,12 +31,15 @@ async def getOpeningStats(
 			"play": play,
 			"speeds": speeds,
 			"since": month,
-			"untill": month
+			"until": month
 		},
 		headers={"Authorization": f"Bearer {token}"},
 	)
 
 	response.raise_for_status()
+
+	print("Play " + play)
+	print("Url ", response.request.url)
 
 	data = response.json()
 	return {
