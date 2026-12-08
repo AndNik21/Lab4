@@ -25,4 +25,14 @@ FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 def home():
     return FileResponse(FRONTEND_DIR / "index.html", media_type="text/html")
 
+@app.get("/research", include_in_schema=False)
+def research():
+    return FileResponse(FRONTEND_DIR / "research.html", media_type="text/html")
+
+
+@app.get("/research/draw_probability.png", include_in_schema=False)
+def research_chart():
+    path = Path(__file__).resolve().with_name("draw_probability.png")
+    return FileResponse(path, media_type="image/png")
+
 app.include_router(api_router, prefix="/api")
